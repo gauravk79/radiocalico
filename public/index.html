@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radio Calico — Lossless HLS Stream</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-nav">
+      <span>Radio</span>
+      <img src="/RadioCalicoLogoTM.png" alt="" aria-hidden="true" />
+      <span>Calico</span>
+    </header>
+
+    <main>
+      <section class="now-playing" aria-label="Now playing">
+        <img id="np-cover" class="cover-art" alt="" />
+        <div class="info">
+          <h2 class="artist" id="np-artist">—</h2>
+          <p class="title" id="np-title">Loading…</p>
+          <p class="album" id="np-album"></p>
+          <p class="quality-line" id="np-source-quality"><strong>Source quality:</strong> —</p>
+          <p class="quality-line" id="np-stream-quality"><strong>Stream quality:</strong> —</p>
+
+          <div class="rate-row">
+            <span class="label">Rate this track:</span>
+            <button class="rate-btn" id="thumbs-up" type="button" aria-pressed="false" aria-label="Thumbs up">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h3V9H2v11zm19.83-9.42c.11-.27.17-.56.17-.86V8.5c0-.83-.67-1.5-1.5-1.5h-5.31l.95-4.57c.02-.1.03-.21.03-.32 0-.41-.17-.79-.44-1.06L14.17 0 7.59 6.59C7.22 6.95 7 7.45 7 8v9.5C7 18.88 8.12 20 9.5 20h7.34c.62 0 1.18-.38 1.42-.96l3.57-8.46z"/></svg>
+            </button>
+            <span class="rate-count" id="up-count">0</span>
+            <button class="rate-btn" id="thumbs-down" type="button" aria-pressed="false" aria-label="Thumbs down">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h3v11h-3V4zM2.17 13.42c-.11.27-.17.56-.17.86V16.5c0 .83.67 1.5 1.5 1.5h5.31l-.95 4.57c-.02.1-.03.21-.03.32 0 .41.17.79.44 1.06l.93.93 6.58-6.59c.37-.36.59-.86.59-1.41V6.5C16.37 5.12 15.25 4 13.87 4H6.53c-.62 0-1.18.38-1.42.96L2.17 13.42z" transform="rotate(180 12 14)"/></svg>
+            </button>
+            <span class="rate-count" id="down-count">0</span>
+          </div>
+
+          <div class="playbar">
+            <button id="play-btn" class="play-btn" aria-label="Play" disabled>
+              <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <span class="elapsed" id="elapsed">0:00:00</span>
+            <div class="volume-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+              <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="recent" aria-label="Recently played">
+        <h3>Previous tracks:</h3>
+        <ul class="recent-list" id="recent-list"></ul>
+      </section>
+
+      <audio id="audio" preload="none" crossorigin="anonymous"></audio>
+    </main>
+
+    <footer>Ad-free · Data-free · Subscription-free</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+    <script src="/utils.js"></script>
+    <script src="/rating.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
