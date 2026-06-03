@@ -1,6 +1,6 @@
 # Radio Calico
 
-Local prototype of a lossless web radio player. Stack: Express.js + SQLite + a vanilla-JS frontend, running natively on macOS.
+Local prototype of a lossless web radio player. Stack: Express.js + SQLite + a vanilla-JS frontend. Runs natively on macOS or in a Podman/Docker container.
 
 ## Frontend (`public/`)
 
@@ -84,3 +84,26 @@ tests/
 ```
 
 Each backend test creates a fresh `createDb(':memory:')` instance and a `createApp(db)` — no ports bound, no `data.db` touched. Each frontend test uses jsdom with a minimal HTML fixture; `fetchFn` is injected as a `jest.fn()` mock so no real network calls are made.
+
+## Containers
+
+A multi-stage `Dockerfile` produces two runnable targets:
+
+- **`dev`** — full source bind-mounted, runs via `nodemon`, hot-reload on save.
+- **`prod`** — minimal `node:22-alpine` image, non-root user `rcuser`, DB at `/app/data/data.db` (named volume).
+
+`db.js` honours the `DB_PATH` environment variable so the in-container path (`/app/data/data.db`) is set via `ENV` in the prod stage rather than hardcoded.
+
+`compose.yaml` declares both services under separate `profiles` (`dev` / `prod`) with named volumes for DB persistence.
+
+```
+# Run dev container
+podman compose --profile dev up
+
+# Run prod container
+podman compose --profile prod up
+
+# Build + run prod image directly
+podman build --target prod -t radiocalico:prod .
+podman run -p 3000:3000 -v rc-data:/app/data radiocalico:prod
+```

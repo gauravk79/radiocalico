@@ -2,7 +2,10 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 function createDb(filePath) {
-  const db = new Database(filePath != null ? filePath : path.join(__dirname, 'data.db'));
+  const resolved = filePath != null
+    ? filePath
+    : (process.env.DB_PATH || path.join(__dirname, 'data.db'));
+  const db = new Database(resolved);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
 

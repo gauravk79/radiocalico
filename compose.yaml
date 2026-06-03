@@ -1,0 +1,35 @@
+services:
+
+  # ── dev: bind-mounts source for hot reload via nodemon ──────────────────────
+  dev:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/app                  # live source reload
+      - /app/node_modules       # keep container's compiled node_modules
+      - db-dev:/app/data        # persist the dev DB
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DB_PATH: /app/data/data.db
+    profiles: [dev]
+
+  # ── prod: self-contained, minimal image ─────────────────────────────────────
+  prod:
+    build:
+      context: .
+      target: prod
+    volumes:
+      - db-prod:/app/data       # persist the production DB
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DB_PATH: /app/data/data.db
+    profiles: [prod]
+
+volumes:
+  db-dev:
+  db-prod:

@@ -119,7 +119,7 @@ function renderMetadata(meta) {
   const titleYear = [meta.title, meta.date ? `(${meta.date})` : ""].filter(Boolean).join(" ");
   npTitle.textContent = titleYear || "—";
   npAlbum.textContent = meta.album || "";
-  npSourceQuality.innerHTML = `<strong>Source quality:</strong> ${escapeHtml(formatSourceQuality(meta))}`;
+  npSourceQuality.innerHTML = `<strong>Sources quality:</strong> ${escapeHtml(formatSourceQuality(meta))}`;
 
   const trackKey = `${meta.artist || ""}::${meta.title || ""}`;
   if (trackKey !== lastTrackKey) {

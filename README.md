@@ -1,6 +1,6 @@
 # Radio Calico
 
-Local prototype of a lossless web radio player. Stack: Express.js + SQLite + a vanilla-JS frontend, running natively on macOS.
+Local prototype of a lossless web radio player. Stack: Express.js + SQLite + a vanilla-JS frontend. Runs natively on macOS or inside a Podman/Docker container.
 
 ---
 
@@ -9,9 +9,12 @@ Local prototype of a lossless web radio player. Stack: Express.js + SQLite + a v
 ```
 app.js                        — Express app factory: createApp(db)
 server.js                     — Entry point: wires real DB, calls app.listen
-db.js                         — DB factory: createDb(filePath)
+db.js                         — DB factory: createDb(filePath); honours DB_PATH env var
 jest.config.js                — Jest dual-project config (node + jsdom)
 package.json
+Dockerfile                    — Multi-stage build: base / deps / dev / prod-deps / prod
+compose.yaml                  — Compose services: dev (hot-reload) + prod (minimal)
+.dockerignore
 data.db                       — SQLite file, created on first boot (git-ignored)
 
 public/
@@ -42,6 +45,54 @@ npm run dev
 ```
 
 Starts `server.js` via nodemon on **http://localhost:3000**. Restarts automatically on file changes.
+
+---
+
+## Containers
+
+The project ships a multi-stage `Dockerfile` with two runnable targets: `dev` (hot-reload) and `prod` (minimal, non-root).
+
+### Dockerfile stages
+
+| Stage | Purpose |
+|-------|---------|
+| `base` | `node:22-alpine` + `python3 make g++` for native addon compilation |
+| `deps` | `npm ci` — compiles `better-sqlite3` native addon |
+| `dev` | Full source + devDeps, runs `nodemon` |
+| `prod-deps` | `npm ci --omit=dev` — production deps only |
+| `prod` | Minimal Alpine + `libstdc++`, non-root user `rcuser`, DB at `/app/data/data.db` |
+
+### Environment variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | HTTP listen port |
+| `NODE_ENV` | `production` (prod stage) | Node environment |
+| `DB_PATH` | `/app/data/data.db` (prod stage) | Path to the SQLite file |
+
+### Quick start with Compose
+
+```bash
+# Development — live source reload, DB persisted in a named volume
+podman compose --profile dev up
+
+# Production — self-contained, non-root, DB persisted in a named volume
+podman compose --profile prod up
+```
+
+### Build and run directly
+
+```bash
+# Build production image
+podman build --target prod -t radiocalico:prod .
+
+# Run (DB stored in a named volume)
+podman run -p 3000:3000 -v rc-data:/app/data radiocalico:prod
+
+# Health check
+curl http://localhost:3000/api/health
+# → {"status":"ok","db":true}
+```
 
 ---
 
