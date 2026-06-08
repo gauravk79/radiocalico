@@ -1,11 +1,12 @@
 const request = require('supertest');
 const createDb = require('../../db');
+const { createSqliteAdapter } = require('../../db-adapter');
 const { createApp } = require('../../app');
 
 let db, app;
 
 beforeEach(() => {
-  db = createDb(':memory:');
+  db = createSqliteAdapter(createDb(':memory:'));
   app = createApp(db);
 });
 

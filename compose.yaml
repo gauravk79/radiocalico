@@ -16,20 +16,49 @@ services:
       DB_PATH: /app/data/data.db
     profiles: [dev]
 
-  # ── prod: self-contained, minimal image ─────────────────────────────────────
-  prod:
+  # ── prod: PostgreSQL + Node API + nginx reverse proxy ────────────────────
+  postgres:
+    image: postgres:17-alpine
+    volumes:
+      - pg-prod:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles: [prod]
+
+  api:
     build:
       context: .
       target: prod
-    volumes:
-      - db-prod:/app/data       # persist the production DB
-    ports:
-      - "3000:3000"
     environment:
       NODE_ENV: production
-      DB_PATH: /app/data/data.db
+      DB_TYPE: pg
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: [prod]
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
     profiles: [prod]
 
 volumes:
   db-dev:
-  db-prod:
+  pg-prod:

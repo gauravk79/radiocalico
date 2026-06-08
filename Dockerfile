@@ -34,7 +34,7 @@ WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 
 # Copy only the files needed to run the server
-COPY app.js db.js server.js ./
+COPY app.js db.js db-adapter.js db-pg.js server.js ./
 COPY public/ ./public/
 
 # Create a non-root user and the data directory it will own
@@ -45,7 +45,12 @@ RUN addgroup -S rcgroup \
 
 USER rcuser
 
-ENV NODE_ENV=production \
-    DB_PATH=/app/data/data.db
+ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["node", "server.js"]
+
+# ── nginx: static file server + API reverse proxy ─────────────────────────────
+FROM nginx:alpine AS nginx
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY public/ /usr/share/nginx/html/
+EXPOSE 80
