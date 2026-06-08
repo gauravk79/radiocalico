@@ -20,9 +20,15 @@ The stream and metadata come from `https://d3d4yli4hf5bmh.cloudfront.net/`:
 
 `prev_artist_*` on the upstream lags the current `artist`/`title` flip slightly. `app.js` masks this by remembering the just-finished track locally and prepending it to the displayed list until the server's `prev_*` catches up.
 
-## Backend (`app.js` + `server.js` + `db.js`)
+## Backend (`app.js` + `server.js` + `db.js` + `db-adapter.js` + `db-pg.js`)
 
-The Express app lives in `app.js` and is exported as `createApp(db)` — a factory that accepts an injected database instance. `server.js` is a thin entry point that creates the real DB and calls `app.listen`. This split allows tests to spin up the app against an in-memory SQLite DB without binding a port.
+The Express app lives in `app.js` and is exported as `createApp(db)` — a factory that accepts a database adapter object with async methods (`get`, `all`, `run`, `close`). All route handlers are `async` and `await` every DB call, so the same `app.js` works with both SQLite and PostgreSQL.
+
+`server.js` is the entry point. It checks `DB_TYPE`:
+- **`DB_TYPE=pg`** → creates a PostgreSQL adapter via `db-pg.js` (`createPgAdapter`).
+- **Otherwise** → creates a SQLite adapter by wrapping `better-sqlite3` via `db-adapter.js` (`createSqliteAdapter`).
+
+This split allows tests to spin up the app against an in-memory SQLite adapter without binding a port or needing PostgreSQL.
 
 Express serves `public/` and exposes a small JSON API:
 
@@ -36,7 +42,15 @@ Express serves `public/` and exposes a small JSON API:
 
 ## Database
 
-The backend database is **SQLite**. The DB file (`data.db`) lives at the project root and is created automatically on first boot by `db.js`. `db.js` exports a `createDb(filePath)` factory — pass `':memory:'` in tests for a fully isolated, throwaway DB. Connection uses `better-sqlite3` with WAL journaling and foreign keys enabled.
+The app supports two database backends via an adapter pattern:
+
+### SQLite (dev / test)
+
+The DB file (`data.db`) lives at the project root and is created automatically on first boot by `db.js`. `db.js` exports a `createDb(filePath)` factory — pass `':memory:'` in tests for a fully isolated, throwaway DB. Connection uses `better-sqlite3` with WAL journaling and foreign keys enabled. `db-adapter.js` wraps it in the async adapter interface.
+
+### PostgreSQL (production)
+
+`db-pg.js` exports `createPgAdapter(config)` — creates a `pg.Pool`, runs the schema migration, and returns the same adapter interface. Connection config is read from standard `PG*` environment variables (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). SQL dialect differences (`?` → `$N`, `datetime('now')` → `NOW()`) are handled transparently by the adapter.
 
 Tables:
 
@@ -87,23 +101,23 @@ Each backend test creates a fresh `createDb(':memory:')` instance and a `createA
 
 ## Containers
 
-A multi-stage `Dockerfile` produces two runnable targets:
+A multi-stage `Dockerfile` produces three runnable targets:
 
-- **`dev`** — full source bind-mounted, runs via `nodemon`, hot-reload on save.
-- **`prod`** — minimal `node:22-alpine` image, non-root user `rcuser`, DB at `/app/data/data.db` (named volume).
+- **`dev`** — full source bind-mounted, runs via `nodemon` with SQLite, hot-reload on save.
+- **`prod`** — minimal `node:22-alpine` API server, non-root user `rcuser`. Designed to run behind nginx with PostgreSQL.
+- **`nginx`** — `nginx:alpine` image serving static files from `public/` and reverse-proxying `/api/` requests to the `api` container.
 
-`db.js` honours the `DB_PATH` environment variable so the in-container path (`/app/data/data.db`) is set via `ENV` in the prod stage rather than hardcoded.
+`compose.yaml` declares services under separate `profiles` (`dev` / `prod`):
 
-`compose.yaml` declares both services under separate `profiles` (`dev` / `prod`) with named volumes for DB persistence.
+- **`dev` profile** — single Express container with SQLite (unchanged workflow).
+- **`prod` profile** — three containers: `postgres` (PostgreSQL 17), `api` (Node.js + `DB_TYPE=pg`), and `nginx` (static files + reverse proxy on port 80).
+
+`nginx.conf` defines an `upstream api` block pointing at `api:3000` and routes `/api/` to it while serving everything else from `/usr/share/nginx/html`.
 
 ```
-# Run dev container
+# Run dev container (SQLite + Express)
 podman compose --profile dev up
 
-# Run prod container
+# Run prod containers (PostgreSQL + Node API + nginx)
 podman compose --profile prod up
-
-# Build + run prod image directly
-podman build --target prod -t radiocalico:prod .
-podman run -p 3000:3000 -v rc-data:/app/data radiocalico:prod
 ```
